@@ -52,10 +52,26 @@ The playlist uses `#EXTINF` station-name lines followed by an `http://` or
 | 3. Prototype | Optional gesture sensor and/or external I²S output via M5 Proto Module. | TBD |
 | 4. Final | Custom gesture sensor and I²S interface module. | TBD |
 
+### Selecting the audio output
+
+Set these switches in `src/RadioConfig.h`:
+
+| Audio output | `USE_ELECROW_LOUDER` | `USE_I2S_PORTS_BC` | Build profile |
+| --- | ---: | ---: | --- |
+| Core2 built-in speaker (default) | `0` | `0` | `m5stack-core2` |
+| Generic external I²S device | `0` | `1` | `m5stack-core2` |
+| Elecrow Louder (TAS5805M) | `1` | `1` (selected automatically) | `m5stack-core2-louder` |
+
+`USE_GESTURE_SENSOR` defaults to `0`. It can be set to `1` for a connected
+PAJ7620U2 on non-Louder setups. The current gesture and TAS5805M drivers cannot
+share the Port A I²C bus, so gesture initialization is not supported with the
+Elecrow Louder.
+
 ### Setup 1 &ndash; Minimal
 
-For setup 1 using the Core2 internal speaker, leave `USE_I2S_PORTS_BC` set to `0`.
-These I²S connections are internal to the board; no wiring is needed:
+The Core2 built-in speaker is the default output. Set `USE_ELECROW_LOUDER` and
+`USE_I2S_PORTS_BC` to `0`. These I²S connections are internal to the board; no
+wiring is needed:
 
 | I²S signal | Core2 GPIO |
 | --- | --- |
@@ -69,8 +85,9 @@ These I²S connections are internal to the board; no wiring is needed:
 > Make sure your `PAJ7620U2` gesture sensor module allows 5V supply voltage
 > before connecting it to Port A.
 
-For setup 2's external I²S output, set `USE_I2S_PORTS_BC` to `1` in
-`src/RadioConfig.h`. 
+For a generic external I²S device, set `USE_ELECROW_LOUDER` to `0` and
+`USE_I2S_PORTS_BC` to `1` in `src/RadioConfig.h`. Use the standard
+`m5stack-core2` build profile.
 
 Wire the I²S output device as follows:
 
@@ -83,6 +100,72 @@ Wire the I²S output device as follows:
 
 Connect grounds and follow the output device's power and load requirements.
 Use a suitable external regulated supply if the Core2/M5GO2 5 V rail cannot provide the voltage or current required by the amplifier. Use speakers within the amplifier's supported impedance and power ratings.
+
+#### Elecrow Louder (TAS5805M)
+
+Set `USE_ELECROW_LOUDER` to `1` in `src/RadioConfig.h`; this automatically
+selects the external Port B/C I²S pins. Build with the
+`m5stack-core2-louder` profile (set `default_profile` in `sketch.yaml` to that
+profile for VS Code uploads, or pass `--profile m5stack-core2-louder` to Arduino
+CLI). The I²S sample-rate behavior remains ESP32-audioI2S's default.
+
+Wire the Core2 to the Louder as follows:
+
+| Core2 connection | Louder connection |
+| --- | --- |
+| Port B `G26` | `BCLK` / `BCK` |
+| Port C `RX` (`G13`) | `LRCK` / `WS` |
+| Port C `TX` (`G14`) | `DIN` |
+| Port A `SDA` (`G32`) | `SDA` |
+| Port A `SCL` (`G33`) | `SCL` |
+| M-Bus `G27` | `PDN` |
+| Port B or C `GND` | `GND` |
+| Suitable external supply, sized for the Louder revision | Louder power input |
+| Louder Pi-header pin 2 or 4 (`+5V`) | Core2 USB-C 5 V input, through a suitable 5 V USB-C power adapter |
+| Louder Pi-header pin 6 (`GND`) | Core2 USB-C ground / common ground |
+
+The current TAS5805M and PAJ7620U2 drivers each initialize their own I²C bus,
+so they cannot use Port A simultaneously. Gesture-sensor initialization is
+disabled by default for the Louder build; enabling both with
+`USE_GESTURE_SENSOR` produces a compile-time error. The default `build_opt.h`
+configures the driver to use GPIO27 for `PDN`; if you change that connection,
+update `TAS5805M_GPIO_PDN` there as well. GPIO27 is not used by TinkerTuner's
+current wiring. The build checks that the PDN pin does not collide with Port A
+I²C or the external I²S pins. Follow the Louder revision's power and
+speaker-load requirements, and connect the supply ground to Core2 ground.
+
+The Louder Hat's regulated 5 V output can power the Core2 in place of the
+Raspberry Pi. Feed it to the Core2 through its USB-C power input using a
+suitable 5 V USB-C source/adapter; do not connect it to the Core2 Port A or
+M-Bus 5 V pin, which is on the Core2's `BUS_5V` rail. Do not connect a second
+5 V source to USB-C at the same time. The Louder's 5 V regulator remains on
+while the Louder is powered; the Core2 controls only the TAS5805M amplifier's
+power-down pin.
+
+On a Core2 power-button long press, the Louder build polls the AXP192 key
+event, asserts `PDN` low, and then requests PMIC power-off. This puts the
+amplifier into power-down before the PMIC removes power from the ESP32.
+Short presses do not trigger this shutdown path.
+
+The referenced driver is not packaged as an Arduino library. Run the setup
+script once to check out the tested revision and prepare an Arduino-compatible
+library in the ignored `.louder-driver/` directory:
+
+```sh
+bash tools/setup-louder-driver.sh
+```
+
+After enabling `USE_ELECROW_LOUDER`, build with the Louder profile:
+
+```sh
+arduino-cli compile --profile m5stack-core2-louder .
+```
+
+The standard `m5stack-core2` profile remains independent of the TAS5805M driver.
+The TAS5805M is initialized after `Audio::setPinout()` starts I²S clocks.
+Its hardware digital volume is fixed at unity and analog gain at -6 dB
+(driver value 12). TinkerTuner's existing 0–21 volume control and mute remain
+the only user-facing volume controls.
 
 ### Setup 3 & 4
 
@@ -154,5 +237,6 @@ Audio playback is provided by
 ## References
 
 * [arduino-littlefs-upload](https://github.com/earlephilhower/arduino-littlefs-upload)
+* [ESP32 TAS5805M DAC driver](https://github.com/sonocotta/esp32-tas5805m-dac)
 * [Internet radio stations (de)](https://wiki.ubuntuusers.de/Internetradio/Stationen/)
 * [M5Stack Unit Gesture](https://docs.m5stack.com/en/unit/Unit_Gesture)

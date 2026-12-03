@@ -35,6 +35,10 @@
 #include <WiFi.h>
 #include <cstring>
 
+#if USE_ELECROW_LOUDER
+#include <tas5805m.h>
+#endif
+
 RadioController* RadioController::instance_ = nullptr;
 
 void RadioController::begin() {
@@ -109,9 +113,33 @@ void RadioController::begin() {
     display_.setStationName(activeStationName_);
     display_.setLogoPaths(activeStationLogoPath_, remoteStationLogoUrl_);
 
-    if (!audio_.setPinout(radio_config::i2sBclk, radio_config::i2sLrc, radio_config::i2sDout)) {
+    const bool i2sReady = audio_.setPinout(
+        radio_config::i2sBclk, radio_config::i2sLrc, radio_config::i2sDout);
+    if (!i2sReady) {
       Serial.println("Audio I2S pin initialization failed");
     }
+#if USE_ELECROW_LOUDER
+    else {
+      const esp_err_t initStatus = tas5805m_init(
+          static_cast<gpio_num_t>(radio_config::tas5805mI2cSda),
+          static_cast<gpio_num_t>(radio_config::tas5805mI2cScl));
+      if (initStatus != ESP_OK) {
+        Serial.printf("TAS5805M initialization failed: %d\n", initStatus);
+      } else {
+        const esp_err_t volumeStatus =
+            tas5805m_set_volume_pct(radio_config::tas5805mVolumePct);
+        if (volumeStatus != ESP_OK) {
+          Serial.printf("TAS5805M unity-volume setup failed: %d\n", volumeStatus);
+        }
+
+        const esp_err_t gainStatus =
+            tas5805m_set_again(radio_config::tas5805mAnalogGain);
+        if (gainStatus != ESP_OK) {
+          Serial.printf("TAS5805M analog-gain setup failed: %d\n", gainStatus);
+        }
+      }
+    }
+#endif
     audio_.setVolume(savedVolume_);
 
     wifi_.begin();
@@ -120,6 +148,14 @@ void RadioController::begin() {
 void RadioController::update() {
     vTaskDelay(1);
     M5.update();
+#if USE_ELECROW_LOUDER
+    if (M5.Power.getKeyState() & 0x01U) {
+      pinMode(TAS5805M_GPIO_PDN, OUTPUT);
+      digitalWrite(TAS5805M_GPIO_PDN, LOW);
+      M5.Power.powerOff();
+      return;
+    }
+#endif
     input_.updateGesture();
 
     const WifiEvent wifiEvent = wifi_.update(sdReady_);

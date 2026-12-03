@@ -26,6 +26,7 @@
 ///////////////////////////////////////////////////////////////////////////////////////////////////
 
 #include "InputController.h"
+#include "RadioConfig.h"
 
 #include <M5Unified.h>
 #include <wiring/m5_unit_unified_wiring.hpp>
@@ -34,6 +35,7 @@
 void InputController::begin(ActionHandler handler, void* context) {
     handler_ = handler;
     context_ = context;
+#if USE_GESTURE_SENSOR
     auto gestureConfig = gestureSensor_.config();
     gestureConfig.vflip = true;
     gestureSensor_.config(gestureConfig);
@@ -43,6 +45,7 @@ void InputController::begin(ActionHandler handler, void* context) {
     }
     gestureSensorAvailable_ = true;
     Serial.println("M5Unit-GESTURE initialized on Port A");
+#endif
 }
 
 void InputController::configureTouch() {
