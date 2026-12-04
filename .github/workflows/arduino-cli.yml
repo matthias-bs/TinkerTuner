@@ -34,7 +34,7 @@ jobs:
           .
 
       - name: Prepare pinned Louder driver
-        run: ./tools/setup-louder-driver.sh
+        run: bash tools/setup-louder-driver.sh
 
       - name: Build Elecrow Louder with gesture sensor
         run: >
