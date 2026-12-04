@@ -48,8 +48,9 @@ void RadioController::begin() {
     instance_ = this;
     Audio::audio_info_callback = audioInfoCallback;
 
+    const bool internalSpeakerEnabled = !USE_I2S_PORTS_BC;
     auto cfg = M5.config();
-    cfg.internal_spk = true;
+    cfg.internal_spk = internalSpeakerEnabled;
     cfg.serial_baudrate = 115200;
     M5.begin(cfg);
     input_.begin(inputActionCallback, this);
@@ -63,10 +64,10 @@ void RadioController::begin() {
     M5.Speaker.end();
     switch (M5.Power.getType()) {
       case m5::Power_Class::pmic_axp192:
-        M5.Power.Axp192.setGPIO2(true);
+        M5.Power.Axp192.setGPIO2(internalSpeakerEnabled);
         break;
       case m5::Power_Class::pmic_axp2101:
-        M5.Power.Axp2101.setALDO3(3300);
+        M5.Power.Axp2101.setALDO3(internalSpeakerEnabled ? 3300 : 0);
         break;
       default:
         Serial.printf("Unsupported PMIC for Core2 speaker: %d\n", M5.Power.getType());

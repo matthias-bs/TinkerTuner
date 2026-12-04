@@ -62,6 +62,9 @@ Set these switches in `src/RadioConfig.h`:
 | Generic external I²S device | `0` | `1` | `m5stack-core2` |
 | Elecrow Louder (TAS5805M) | `1` | `1` (selected automatically) | `m5stack-core2-louder` |
 
+When external I²S output is selected, TinkerTuner disables the Core2's internal
+speaker amplifier to prevent idle speaker noise.
+
 `USE_GESTURE_SENSOR` defaults to `0`. Set it to `1` to enable a connected
 PAJ7620U2. Without the Elecrow Louder, the gesture unit uses the existing
 Port A initialization path. With the Louder, gesture initialization is deferred
