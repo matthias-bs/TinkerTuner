@@ -29,8 +29,40 @@
 
 #include <Arduino.h>
 
+#ifndef USE_ELECROW_LOUDER
+#define USE_ELECROW_LOUDER 0
+#endif
+
+#ifndef USE_GESTURE_SENSOR
+#define USE_GESTURE_SENSOR 1
+#endif
+
 #ifndef USE_I2S_PORTS_BC
-#define USE_I2S_PORTS_BC 0
+#define USE_I2S_PORTS_BC USE_ELECROW_LOUDER
+#endif
+
+#if USE_ELECROW_LOUDER && !USE_I2S_PORTS_BC
+#error "Elecrow Louder requires the external I2S pins on Ports B/C"
+#endif
+
+#ifndef TAS5805M_I2C_SDA_PIN
+#define TAS5805M_I2C_SDA_PIN 32
+#endif
+
+#ifndef TAS5805M_I2C_SCL_PIN
+#define TAS5805M_I2C_SCL_PIN 33
+#endif
+
+#if USE_ELECROW_LOUDER && !defined(TAS5805M_GPIO_PDN)
+#error "Set TAS5805M_GPIO_PDN in build_opt.h for the Elecrow Louder wiring"
+#endif
+
+#if USE_ELECROW_LOUDER && \
+    (TAS5805M_GPIO_PDN == TAS5805M_I2C_SDA_PIN || \
+     TAS5805M_GPIO_PDN == TAS5805M_I2C_SCL_PIN || \
+     TAS5805M_GPIO_PDN == 26 || TAS5805M_GPIO_PDN == 13 || \
+     TAS5805M_GPIO_PDN == 14)
+#error "TAS5805M PDN pin must not conflict with Port A I2C or external I2S"
 #endif
 
 namespace radio_config {
@@ -49,6 +81,11 @@ static constexpr int i2sDout = 2;
 static constexpr int i2sBclk = 12;
 static constexpr int i2sLrc = 0;
 #endif
+
+static constexpr int tas5805mI2cSda = TAS5805M_I2C_SDA_PIN;
+static constexpr int tas5805mI2cScl = TAS5805M_I2C_SCL_PIN;
+static constexpr uint8_t tas5805mVolumePct = 100;
+static constexpr uint8_t tas5805mAnalogGain = 12;
 
 static constexpr char fallbackStationName[] = "NDR 2";
 static constexpr char fallbackStationUrl[] = "http://icecast.ndr.de/ndr/ndr2/hamburg/mp3/128/stream.mp3";
