@@ -1,4 +1,4 @@
-<!--[![CI](https://github.com/matthias-bs/TinkerTuner/actions/workflows/CI.yml/badge.svg)](https://github.com/matthias-bs/TinkerTuner/actions/workflows/CI.yml)-->
+[![CI](https://github.com/matthias-bs/TinkerTuner/actions/workflows/CI.yml/badge.svg)](https://github.com/matthias-bs/TinkerTuner/actions/workflows/arduino-cli.yml)
 [![GitHub release](https://img.shields.io/github/release/matthias-bs/TinkerTuner?maxAge=3600)](https://github.com/matthias-bs/TinkerTuner/releases)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-green)](https://github.com/matthias-bs/TinkerTuner/blob/main/LICENSE)
 ![Made with AI](https://img.shields.io/badge/Made_with_AI-red)

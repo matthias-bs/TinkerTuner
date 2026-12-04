@@ -1,0 +1,44 @@
+name: Arduino CLI CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  compile:
+    name: Compile M5Stack Core2 configurations
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Arduino CLI
+        uses: arduino/setup-arduino-cli@v2
+        with:
+          version: 1.5.1
+
+      - name: Build built-in speaker with gesture sensor
+        run: >
+          arduino-cli compile --profile m5stack-core2
+          --build-property "compiler.cpp.extra_flags=-DUSE_ELECROW_LOUDER=0 -DUSE_I2S_PORTS_BC=0 -DUSE_GESTURE_SENSOR=1"
+          .
+
+      - name: Build generic I2S output with gesture sensor
+        run: >
+          arduino-cli compile --profile m5stack-core2
+          --build-property "compiler.cpp.extra_flags=-DUSE_ELECROW_LOUDER=0 -DUSE_I2S_PORTS_BC=1 -DUSE_GESTURE_SENSOR=1"
+          .
+
+      - name: Prepare pinned Louder driver
+        run: ./tools/setup-louder-driver.sh
+
+      - name: Build Elecrow Louder with gesture sensor
+        run: >
+          arduino-cli compile --profile m5stack-core2-louder
+          --build-property "compiler.cpp.extra_flags=-DUSE_ELECROW_LOUDER=1 -DUSE_I2S_PORTS_BC=1 -DUSE_GESTURE_SENSOR=1 -DTAS5805M_GPIO_PDN=27"
+          --build-property "compiler.c.extra_flags=-DTAS5805M_GPIO_PDN=27"
+          .
