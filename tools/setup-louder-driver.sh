@@ -6,6 +6,7 @@
 # files in .louder-driver with an Arduino-compatible src/ layout and
 # library.properties. Headers needed while compiling the driver are copied
 # into src/ because Arduino's library builder searches that directory.
+# A TinkerTuner patch makes driver initialization return errors and clean up.
 # The staged library is generated; this script refuses to overwrite either
 # directory so the upstream checkout and any local changes are preserved.
 
@@ -35,6 +36,9 @@ cp "$source_dir/src/"*.c "$driver_dir/src/"
 cp "$source_dir/include/tas5805m.h" "$driver_dir/src/tas5805m.h"
 cp "$source_dir/include/tas5805m_cfg.h" "$driver_dir/src/tas5805m_cfg.h"
 cp "$source_dir/include/tas5805m-math.h" "$driver_dir/src/tas5805m-math.h"
+
+patch --directory="$driver_dir" --strip=1 --forward --batch \
+    < "$repo_root/tools/patches/tas5805m-init-errors.patch"
 
 cat > "$driver_dir/library.properties" <<'EOF'
 name=ESP32TAS5805MDAC

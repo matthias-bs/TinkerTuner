@@ -30,7 +30,7 @@
 #include <Arduino.h>
 
 #ifndef USE_ELECROW_LOUDER
-#define USE_ELECROW_LOUDER 0
+#define USE_ELECROW_LOUDER 1
 #endif
 
 #ifndef USE_GESTURE_SENSOR

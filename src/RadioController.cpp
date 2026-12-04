@@ -162,7 +162,7 @@ void RadioController::update() {
     vTaskDelay(1);
     M5.update();
 #if USE_ELECROW_LOUDER
-    if (M5.Power.getKeyState() & 0x01U) {
+    if (M5.BtnPWR.wasHold()) {
       pinMode(TAS5805M_GPIO_PDN, OUTPUT);
       digitalWrite(TAS5805M_GPIO_PDN, LOW);
       M5.Power.powerOff();
