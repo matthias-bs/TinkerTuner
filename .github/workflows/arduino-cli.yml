@@ -21,6 +21,14 @@ jobs:
         with:
           version: 1.5.1
 
+      - name: Cache Arduino CLI packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.arduino15
+          key: arduino-${{ runner.os }}-cli-1.5.1-${{ hashFiles('sketch.yaml') }}
+          restore-keys: |
+            arduino-${{ runner.os }}-cli-1.5.1-
+
       - name: Build built-in speaker with gesture sensor
         run: >
           arduino-cli compile --profile m5stack-core2
