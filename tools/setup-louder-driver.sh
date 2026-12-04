@@ -1,4 +1,14 @@
 #!/usr/bin/env bash
+# Prepare the pinned TAS5805M driver for the Arduino CLI Louder build profile.
+#
+# The upstream ESP-IDF repository is not laid out as an Arduino library. Keep
+# its checkout in .louder-driver-source for reference, and stage the required
+# files in .louder-driver with an Arduino-compatible src/ layout and
+# library.properties. Headers needed while compiling the driver are copied
+# into src/ because Arduino's library builder searches that directory.
+# The staged library is generated; this script refuses to overwrite either
+# directory so the upstream checkout and any local changes are preserved.
+
 set -euo pipefail
 
 repo_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
