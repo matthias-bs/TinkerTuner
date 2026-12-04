@@ -18,6 +18,9 @@ controls. An optional gesture sensor (`PAJ7620U2`) can provide hands-free contro
   A short lockout after each gesture prevents the hand's withdrawal from being
   interpreted as a second gesture.
 
+Audio can use the Core2's internal speaker, an arbitrary external I²S DAC or
+amplifier, or specifically Elecrow's [Louder Raspberry Pi Hat (TAS5805M)](https://github.com/sonocotta/raspberry-media-center/tree/main#louder-raspberry-pi-media-center-and-hats) (which requires initialization via I²C bus).
+
 ## Quick Start
 
 1. Prepare the WiFi credentials using one of these options:
@@ -169,9 +172,10 @@ event, asserts `PDN` low, and then requests PMIC power-off. This puts the
 amplifier into power-down before the PMIC removes power from the ESP32.
 Short presses do not trigger this shutdown path.
 
-The referenced driver is not packaged as an Arduino library. Run the setup
-script once to check out the tested revision and prepare an Arduino-compatible
-library in the ignored `.louder-driver/` directory:
+The upstream [ESP32 TAS5805M DAC driver](https://github.com/sonocotta/esp32-tas5805m-dac)
+is not packaged as an Arduino library. Run the setup script once to check out
+the tested revision and prepare an Arduino-compatible library in the ignored
+`.louder-driver/` directory:
 
 ```sh
 bash tools/setup-louder-driver.sh
