@@ -34,11 +34,7 @@
 #endif
 
 #ifndef USE_GESTURE_SENSOR
-#define USE_GESTURE_SENSOR 0
-#endif
-
-#if USE_ELECROW_LOUDER && USE_GESTURE_SENSOR
-#error "The Elecrow Louder and gesture drivers cannot share the Port A I2C bus yet"
+#define USE_GESTURE_SENSOR 1
 #endif
 
 #ifndef USE_I2S_PORTS_BC

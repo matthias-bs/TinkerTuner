@@ -27,15 +27,23 @@
 
 #pragma once
 
+#include "RadioConfig.h"
 #include "RadioTypes.h"
 #include <M5UnitUnified.h>
 #include <M5UnitUnifiedGESTURE.h>
+
+#if USE_ELECROW_LOUDER && USE_GESTURE_SENSOR
+#include <driver/i2c_master.h>
+#endif
 
 class InputController {
 public:
     using ActionHandler = void (*)(void*, InputAction);
 
     void begin(ActionHandler handler, void* context);
+#if USE_ELECROW_LOUDER && USE_GESTURE_SENSOR
+    void beginGestureOnBus(i2c_master_bus_handle_t bus);
+#endif
     void configureTouch();
     void updateGesture();
     void updateTouch();
@@ -46,6 +54,10 @@ public:
 private:
     void executeGesture(m5::unit::paj7620u2::Gesture gesture);
     void emit(InputAction action);
+#if USE_GESTURE_SENSOR
+    void configureGestureSensor();
+    void startGestureSensor();
+#endif
 
     m5::unit::UnitUnified gestureUnits_;
     m5::unit::UnitGesture gestureSensor_;

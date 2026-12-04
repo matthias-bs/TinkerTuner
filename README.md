@@ -62,10 +62,11 @@ Set these switches in `src/RadioConfig.h`:
 | Generic external I²S device | `0` | `1` | `m5stack-core2` |
 | Elecrow Louder (TAS5805M) | `1` | `1` (selected automatically) | `m5stack-core2-louder` |
 
-`USE_GESTURE_SENSOR` defaults to `0`. It can be set to `1` for a connected
-PAJ7620U2 on non-Louder setups. The current gesture and TAS5805M drivers cannot
-share the Port A I²C bus, so gesture initialization is not supported with the
-Elecrow Louder.
+`USE_GESTURE_SENSOR` defaults to `0`. Set it to `1` to enable a connected
+PAJ7620U2. Without the Elecrow Louder, the gesture unit uses the existing
+Port A initialization path. With the Louder, gesture initialization is deferred
+until the TAS5805M has created its I²C bus, and the gesture unit is attached to
+that bus.
 
 ### Setup 1 &ndash; Minimal
 
@@ -111,6 +112,14 @@ CLI). The I²S sample-rate behavior remains ESP32-audioI2S's default.
 
 Wire the Core2 to the Louder as follows:
 
+The 40-pin socket header is numbered as follows, viewed from the left end:
+
+```text
+Left end of header
+    2   4   6  ...  40   (outer row)
+    1   3   5  ...  39   (toward components)
+```
+
 | Core2 connection | Louder connection |
 | --- | --- |
 | Port B `G26` | `BCLK` / `BCK` |
@@ -124,15 +133,25 @@ Wire the Core2 to the Louder as follows:
 | Louder Pi-header pin 2 or 4 (`+5V`) | Core2 USB-C 5 V input, through a suitable 5 V USB-C power adapter |
 | Louder Pi-header pin 6 (`GND`) | Core2 USB-C ground / common ground |
 
-The current TAS5805M and PAJ7620U2 drivers each initialize their own I²C bus,
-so they cannot use Port A simultaneously. Gesture-sensor initialization is
-disabled by default for the Louder build; enabling both with
-`USE_GESTURE_SENSOR` produces a compile-time error. The default `build_opt.h`
-configures the driver to use GPIO27 for `PDN`; if you change that connection,
-update `TAS5805M_GPIO_PDN` there as well. GPIO27 is not used by TinkerTuner's
-current wiring. The build checks that the PDN pin does not collide with Port A
-I²C or the external I²S pins. Follow the Louder revision's power and
-speaker-load requirements, and connect the supply ground to Core2 ground.
+When `USE_GESTURE_SENSOR` is enabled, TinkerTuner initializes the TAS5805M
+first, then registers the PAJ7620U2 on the same I²C bus handle. It does this
+through M5UnitUnified's native ESP-IDF bus-handle overload rather than creating
+a second Port A bus. The Louder driver defines `tas5805m_state` with the bus
+handle, but does not declare that global in its public header; TinkerTuner
+declares it locally and reads `tas5805m_state.i2c_bus`. This integration
+therefore depends on that Louder-driver implementation detail. If the driver
+changes or removes the global or its bus field, this integration may need
+updating. If TAS5805M initialization fails, gesture initialization is skipped
+and touch controls remain available. If deinitialization is added later, remove
+the gesture unit before calling `tas5805m_deinit()`, which deletes the shared
+bus.
+
+The default `build_opt.h` configures the driver to use GPIO27 for `PDN`; if you
+change that connection, update `TAS5805M_GPIO_PDN` there as well. GPIO27 is
+not used by TinkerTuner's current wiring. The build checks that the PDN pin
+does not collide with Port A I²C or the external I²S pins. Follow the Louder
+revision's power and speaker-load requirements, and connect the supply ground
+to Core2 ground.
 
 The Louder Hat's regulated 5 V output can power the Core2 in place of the
 Raspberry Pi. Feed it to the Core2 through its USB-C power input using a

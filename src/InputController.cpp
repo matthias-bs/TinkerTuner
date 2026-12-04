@@ -35,18 +35,43 @@
 void InputController::begin(ActionHandler handler, void* context) {
     handler_ = handler;
     context_ = context;
-#if USE_GESTURE_SENSOR
-    auto gestureConfig = gestureSensor_.config();
-    gestureConfig.vflip = true;
-    gestureSensor_.config(gestureConfig);
-    if (!m5::unit::wiring::addI2C(gestureUnits_, gestureSensor_) || !gestureUnits_.begin()) {
+#if USE_GESTURE_SENSOR && !USE_ELECROW_LOUDER
+    configureGestureSensor();
+    if (!m5::unit::wiring::addI2C(gestureUnits_, gestureSensor_)) {
       Serial.println("M5Unit-GESTURE initialization failed on Port A; touch controls remain available");
       return;
     }
-    gestureSensorAvailable_ = true;
-    Serial.println("M5Unit-GESTURE initialized on Port A");
+    startGestureSensor();
 #endif
 }
+
+#if USE_ELECROW_LOUDER && USE_GESTURE_SENSOR
+void InputController::beginGestureOnBus(i2c_master_bus_handle_t bus) {
+    configureGestureSensor();
+    if (!gestureUnits_.add(gestureSensor_, bus)) {
+      Serial.println("M5Unit-GESTURE registration failed on the Louder I2C bus; touch controls remain available");
+      return;
+    }
+    startGestureSensor();
+}
+#endif
+
+#if USE_GESTURE_SENSOR
+void InputController::configureGestureSensor() {
+    auto gestureConfig = gestureSensor_.config();
+    gestureConfig.vflip = true;
+    gestureSensor_.config(gestureConfig);
+}
+
+void InputController::startGestureSensor() {
+    if (!gestureUnits_.begin()) {
+      Serial.println("M5Unit-GESTURE initialization failed; touch controls remain available");
+      return;
+    }
+    gestureSensorAvailable_ = true;
+    Serial.println("M5Unit-GESTURE initialized");
+}
+#endif
 
 void InputController::configureTouch() {
     M5.Touch.setFlickThresh(12);

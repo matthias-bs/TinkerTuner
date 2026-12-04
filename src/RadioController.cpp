@@ -37,6 +37,9 @@
 
 #if USE_ELECROW_LOUDER
 #include <tas5805m.h>
+#if USE_GESTURE_SENSOR
+extern "C" TAS5805_STATE tas5805m_state;
+#endif
 #endif
 
 RadioController* RadioController::instance_ = nullptr;
@@ -117,6 +120,9 @@ void RadioController::begin() {
         radio_config::i2sBclk, radio_config::i2sLrc, radio_config::i2sDout);
     if (!i2sReady) {
       Serial.println("Audio I2S pin initialization failed");
+#if USE_ELECROW_LOUDER && USE_GESTURE_SENSOR
+      Serial.println("Gesture sensor not initialized because the Louder I2C bus is unavailable");
+#endif
     }
 #if USE_ELECROW_LOUDER
     else {
@@ -125,6 +131,9 @@ void RadioController::begin() {
           static_cast<gpio_num_t>(radio_config::tas5805mI2cScl));
       if (initStatus != ESP_OK) {
         Serial.printf("TAS5805M initialization failed: %d\n", initStatus);
+#if USE_GESTURE_SENSOR
+        Serial.println("Gesture sensor not initialized because the Louder I2C bus is unavailable");
+#endif
       } else {
         const esp_err_t volumeStatus =
             tas5805m_set_volume_pct(radio_config::tas5805mVolumePct);
@@ -137,6 +146,9 @@ void RadioController::begin() {
         if (gainStatus != ESP_OK) {
           Serial.printf("TAS5805M analog-gain setup failed: %d\n", gainStatus);
         }
+#if USE_GESTURE_SENSOR
+        input_.beginGestureOnBus(tas5805m_state.i2c_bus);
+#endif
       }
     }
 #endif
