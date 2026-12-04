@@ -1,0 +1,111 @@
+--- a/src/tas5805m.c
++++ b/src/tas5805m.c
+@@ -7,1 +7,2 @@
++#include "esp_check.h"
+ #include "esp_log.h"
+@@ -172,5 +173,9 @@ static esp_err_t tas5805m_transmit_registers(const tas5805m_cfg_reg_t *conf_buf, int size)
+     case CFG_META_BURST:
+       ret = tas5805m_write_bytes((unsigned char *)(&conf_buf[i + 1].offset), 1,
+                                  (unsigned char *)(&conf_buf[i + 1].value), conf_buf[i].value);
++      if (ret != ESP_OK) {
++        ESP_LOGE(TAG, "%s: Failed to write burst register block", __func__);
++        return ret;
++      }
+       i += (conf_buf[i].value / 2) + 1;
+       break;
+@@ -184,16 +189,15 @@ static esp_err_t tas5805m_transmit_registers(const tas5805m_cfg_reg_t *conf_buf, int size)
+     default:
+       ret = tas5805m_write_bytes((unsigned char *)(&conf_buf[i].offset), 1,
+                                  (unsigned char *)(&conf_buf[i].value), 1);
++      if (ret != ESP_OK) {
++        ESP_LOGE(TAG, "%s: Failed to write register 0x%02x", __func__, conf_buf[i].offset);
++        return ret;
++      }
+       ESP_LOGV(TAG, "\t0x%02x <- 0x%02x", conf_buf[i].offset, conf_buf[i].value);
+       break;
+     }
+     i++;
+   }
+-  if (ret != ESP_OK)
+-  {
+-    ESP_LOGE(TAG, "%s: Fail to load configuration to tas5805m", __func__);
+-    return ESP_FAIL;
+-  }
+   ESP_LOGD(TAG, "%s leave; wrote %d registers", __func__, i);
+   return ret;
+ }
+@@ -203,3 +207,5 @@ esp_err_t tas5805m_init(gpio_num_t i2c_sda_pin, gpio_num_t i2c_scl_pin)
+ {
++  esp_err_t ret;
++  esp_err_t cleanup_ret;
+ 
+   /* Register the PDN pin as output and write 1 to enable the TAS chip */
+@@ -211,8 +217,15 @@ esp_err_t tas5805m_init(gpio_num_t i2c_sda_pin, gpio_num_t i2c_scl_pin)
+   io_conf.pull_down_en = GPIO_PULLDOWN_DISABLE;
+   io_conf.pull_up_en = GPIO_PULLUP_DISABLE;
+   ESP_LOGI(TAG, "%s: Running PWR ON sequence on pin: %d", __func__, TAS5805M_GPIO_PDN);
+-  gpio_config(&io_conf);
+-  gpio_set_level(TAS5805M_GPIO_PDN, 0);
++  ret = gpio_config(&io_conf);
++  if (ret != ESP_OK) {
++    return ret;
++  }
++  ret = gpio_set_level(TAS5805M_GPIO_PDN, 0);
++  if (ret != ESP_OK) {
++    return ret;
++  }
+   vTaskDelay(pdMS_TO_TICKS(20));
+-  gpio_set_level(TAS5805M_GPIO_PDN, 1);
++  ESP_GOTO_ON_ERROR(gpio_set_level(TAS5805M_GPIO_PDN, 1), fail, TAG,
++                    "Failed to release amplifier from reset");
+   vTaskDelay(pdMS_TO_TICKS(100));
+@@ -231,1 +244,2 @@ esp_err_t tas5805m_init(gpio_num_t i2c_sda_pin, gpio_num_t i2c_scl_pin)
+-  ESP_ERROR_CHECK(i2c_new_master_bus(&bus_conf, &tas5805m_state.i2c_bus));
++  ESP_GOTO_ON_ERROR(i2c_new_master_bus(&bus_conf, &tas5805m_state.i2c_bus),
++                    fail, TAG, "Failed to create I2C bus");
+@@ -239,1 +253,3 @@ esp_err_t tas5805m_init(gpio_num_t i2c_sda_pin, gpio_num_t i2c_scl_pin)
+-  ESP_ERROR_CHECK(i2c_master_bus_add_device(tas5805m_state.i2c_bus, &dev_conf, &tas5805m_state.i2c_device));
++  ESP_GOTO_ON_ERROR(
++      i2c_master_bus_add_device(tas5805m_state.i2c_bus, &dev_conf, &tas5805m_state.i2c_device),
++      fail, TAG, "Failed to add I2C device");
+@@ -246,11 +262,34 @@ esp_err_t tas5805m_init(gpio_num_t i2c_sda_pin, gpio_num_t i2c_scl_pin)
+-  ESP_ERROR_CHECK(tas5805m_set_state(TAS5805M_CTRL_HI_Z));
++  ESP_GOTO_ON_ERROR(tas5805m_set_state(TAS5805M_CTRL_HI_Z), fail, TAG,
++                    "Failed to set amplifier to Hi-Z");
+   vTaskDelay(20 / portTICK_PERIOD_MS);
+   // 5. Wait 5ms at least. Then initialize the DSP Coefficient, then set the device to Play state.
+-  int ret = tas5805m_transmit_registers(
++  ESP_GOTO_ON_ERROR(tas5805m_transmit_registers(
+       tas5805m_registers,
+-      sizeof(tas5805m_registers) / sizeof(tas5805m_registers[0]));
+-  ESP_ERROR_CHECK(tas5805m_set_state(TAS5805M_CTRL_PLAY));
++      sizeof(tas5805m_registers) / sizeof(tas5805m_registers[0])),
++      fail, TAG, "Failed to program amplifier registers");
++  ESP_GOTO_ON_ERROR(tas5805m_set_state(TAS5805M_CTRL_PLAY), fail, TAG,
++                    "Failed to set amplifier to play mode");
+ 
+-  TAS5805M_ASSERT(ret, "Fail to initialize tas5805m PA", ESP_FAIL);
+-  return ret;
++  return ESP_OK;
++
++fail:
++  if (tas5805m_state.i2c_device != NULL) {
++    cleanup_ret = i2c_master_bus_rm_device(tas5805m_state.i2c_device);
++    if (cleanup_ret != ESP_OK) {
++      ESP_LOGE(TAG, "%s: Failed to remove I2C device: %s", __func__, esp_err_to_name(cleanup_ret));
++    }
++    tas5805m_state.i2c_device = NULL;
++  }
++  if (tas5805m_state.i2c_bus != NULL) {
++    cleanup_ret = i2c_del_master_bus(tas5805m_state.i2c_bus);
++    if (cleanup_ret != ESP_OK) {
++      ESP_LOGE(TAG, "%s: Failed to delete I2C bus: %s", __func__, esp_err_to_name(cleanup_ret));
++    }
++    tas5805m_state.i2c_bus = NULL;
++  }
++  cleanup_ret = gpio_set_level(TAS5805M_GPIO_PDN, 0);
++  if (cleanup_ret != ESP_OK) {
++    ESP_LOGE(TAG, "%s: Failed to assert amplifier power-down: %s", __func__, esp_err_to_name(cleanup_ret));
++  }
++  return ret;
+ }
