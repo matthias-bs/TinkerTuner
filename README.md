@@ -57,7 +57,7 @@ The playlist uses `#EXTINF` station-name lines followed by an `http://` or
 | --- | --- | --- |
 | 1. Minimal | Core2 with its internal speaker. | Supported by the default I²S pin configuration. |
 | 2. Prototype | Optional gesture sensor and/or external I²S output via M5GO2. | Supported; the gesture sensor is on Port A, and the M5GO2 provides Port B/C I²S connections. |
-| 3. Prototype | Optional gesture sensor and/or external I²S output via M5 Proto Module. | TBD |
+| 3. Prototype | Elecrow Louder (or other external I²S output) via M5 Proto Module (2.54 mm). | Uses the Setup 2 Louder configuration; proto-module wiring is shown below. |
 | 4. Final | Custom gesture sensor and I²S interface module. | TBD |
 
 ### Selecting the audio output
@@ -198,13 +198,47 @@ Its hardware digital volume is fixed at unity and analog gain at -6 dB
 (driver value 12). TinkerTuner's existing 0–21 volume control and mute remain
 the only user-facing volume controls.
 
-### Setup 3 & 4
+### Setup 3 &ndash; Elecrow Louder (or other external I²S output) via M5 Proto Module
 
-Setup 3 and 4 have not been implemented yet.
+Use the Elecrow Louder configuration described under Setup 2. Connect the
+Core2 M-Bus to the M5 Proto Module and install two headers for the Louder:
+one 1x5 header for I²S and `PDN`, and one 1x3 header for I²C. The pin order
+below follows the M-Bus pin numbering where possible to keep the wiring
+orderly. M-Bus pin numbers refer to the Core2 documentation's bottom view.
 
-The project's final target is a separate class D amplifier connected via I2S. Candidates are:
-* PCM5102A + TPA3116D2 based board
-* TASM5805M based board (e.g. [Louder](https://github.com/sonocotta/raspberry-media-center#louder-raspberry-pi-media-center-and-hats))
+#### I²S + PDN header (1x5)
+
+| Header pin | Signal | Core2 M-Bus pin | Louder connection | Louder socket header |
+| ---: | --- | ---: | --- | --- |
+| 1 | GND | 3 | GND | 6 |
+| 2 | `GPIO26` | 10 | `BCLK` / `BCK` | 12 |
+| 3 | `GPIO13` | 15 | `LRCK` / `WS` | 35 |
+| 4 | `GPIO14` | 16 | `DIN` | 40 |
+| 5 | `GPIO27` | 21 | `PDN` | 7 |
+
+#### I²C header (1x3)
+
+| Header pin | Signal | Core2 M-Bus pin | Louder connection | Louder socket header |
+| ---: | --- | ---: | --- | --- |
+| 1 | GND | 5 | GND | n.c. |
+| 2 | `GPIO32` | 19 | `SDA` | 3 |
+| 3 | `GPIO33` | 20 | `SCL` | 5 |
+
+The M5 Proto Module headers provide signal connections and common ground only. Power the
+Louder from a suitable external supply, as described under Setup 2. Its
+40-pin Pi header power pins connect to the Core2 internal USB connector J2 (JST 1.25 - 4 pins) as follows:
+
+| Louder Pi-header pin | Signal | Connection |
+| ---: | --- | --- |
+| 2 or 4 | `+5V` output | J2.1 |
+| 9 | `GND` Core2 USB-C ground / common ground | J2.2 |
+
+> ![WARNING]
+> Do not connect the Louder's `+5V` output to the Core2 M-Bus 5 V pin.
+
+### Setup 4
+
+Setup 4 has not been implemented yet.
 
 ## WiFi Credentials
 
