@@ -57,7 +57,7 @@ The playlist uses `#EXTINF` station-name lines followed by an `http://` or
 | --- | --- | --- |
 | 1. Minimal | Core2 with its internal speaker. | Supported by the default I²S pin configuration. |
 | 2. Prototype | Optional gesture sensor and/or external I²S output via M5GO2. | Supported; the gesture sensor is on Port A, and the M5GO2 provides Port B/C I²S connections. |
-| 3. Prototype | Elecrow Louder via M5 Proto Module (2.54 mm). | Uses the Setup 2 Louder configuration; proto-module wiring is shown below. |
+| 3. Prototype | Elecrow Louder (or other external I²S output) via M5 Proto Module (2.54 mm). | Uses the Setup 2 Louder configuration; proto-module wiring is shown below. |
 | 4. Final | Custom gesture sensor and I²S interface module. | TBD |
 
 ### Selecting the audio output
@@ -198,7 +198,7 @@ Its hardware digital volume is fixed at unity and analog gain at -6 dB
 (driver value 12). TinkerTuner's existing 0–21 volume control and mute remain
 the only user-facing volume controls.
 
-### Setup 3 &ndash; Elecrow Louder via M5 Proto Module
+### Setup 3 &ndash; Elecrow Louder (or other external I²S output) via M5 Proto Module
 
 Use the Elecrow Louder configuration described under Setup 2. Connect the
 Core2 M-Bus to the M5 Proto Module and install two headers for the Louder:
