@@ -29,6 +29,9 @@ jobs:
           restore-keys: |
             arduino-${{ runner.os }}-cli-1.5.1-
 
+      - name: Update Arduino library index
+        run: arduino-cli lib update-index
+
       - name: Build built-in speaker with gesture sensor
         run: >
           arduino-cli compile --profile m5stack-core2
